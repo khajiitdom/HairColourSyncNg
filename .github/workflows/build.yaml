@@ -1,0 +1,35 @@
+name: Build Hair Colour Sync NG
+on:
+  push:
+    branches: [null-pointer-fix]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: alandtse/CommonLibSSE-NG
+          ref: v17.0.0
+          path: external/CommonLibSSE-NG
+          submodules: recursive
+      - name: Configure
+        shell: pwsh
+        run: |
+          cmake -S . -B build -A x64 "-DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" -DVCPKG_TARGET_TRIPLET=x64-windows-static-md -DCOMMONLIB_PREBUILT=ON
+      - name: Compile
+        run: cmake --build build --config Release --parallel 2
+      - name: Package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force package/SKSE/Plugins | Out-Null
+          Copy-Item build/Release/HairColourSyncNg.dll,build/Release/HairColourSyncNg.pdb package/SKSE/Plugins/
+          Copy-Item LICENSE.txt package/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HairColourSyncNg-dual-runtime-test
+          path: package
+          if-no-files-found: error
