@@ -54,6 +54,10 @@ static bool attach(RE::NiAVObject* root, RE::BGSColorForm* hairCol)
 	//if its tint color does not match the colour of npc's hair,
 	//replace it with a new material.
 
+	if (!root || !hairCol) {
+		SKSE::log::warn("Skipping hair colour sync: missing 3D or hair colour");
+		return false;
+	}
 	RE::NiColor col{hairCol->color};
 	col *= 2; // confirmed in game disambly.
 
@@ -180,12 +184,16 @@ void hook()
 	trampoline.write_branch<5>(pfn, (uintptr_t)AttachArmor_hook);
 }
 void attachPlayer(RE::BSTSmartPointer<RE::BSScript::Object> script) {
+	if (!script) return;
+	auto* player = RE::PlayerCharacter::GetSingleton();
+	if (!player) return;
 	if (RE::BSScript::Variable* custom{}, * col{}, * hair{}; 
 		(custom = script->GetVariable({ "_customHair"sv })) && custom->GetBool() &&
 		(col = script->GetVariable({ "_color"sv })) && 
 		(hair = script->GetVariable({"_hairColor"sv})))
 	{
-		// _hairColor form should always be avaliable when this is called.
-		attach(RE::PlayerCharacter::GetSingleton()->Get3D(false), hair->Unpack<RE::BGSColorForm*>());
+		// RaceMenu may dispatch before the hair colour form or player 3D is ready.
+		auto* hairColor = hair->Unpack<RE::BGSColorForm*>();
+		attach(player->Get3D(false), hairColor);
 	}
 }
