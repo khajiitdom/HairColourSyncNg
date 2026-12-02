@@ -1,0 +1,16 @@
+{
+  "name": "hair-colour-sync-ng",
+  "version-string": "1.0.1-fix",
+  "dependencies": [
+    {
+      "name": "spdlog",
+      "default-features": false,
+      "features": [
+        "wchar"
+      ]
+    },
+    "directxtk",
+    "directxmath",
+    "rapidcsv"
+  ]
+}
