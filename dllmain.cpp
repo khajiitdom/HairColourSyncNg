@@ -9,7 +9,8 @@ extern "C" __declspec(dllexport) constinit SKSE::PluginVersionData SKSEPlugin_Ve
     v.AuthorName(AUTHOR);
     v.AuthorEmail(EMAIL);
     v.UsesAddressLibrary();
-    v.UsesNoStructs();
+    v.UsesUpdatedStructs();
+    v.CompatibleVersions({ SKSE::RUNTIME_SSE_1_6_1170, SKSE::RUNTIME_SSE_1_7_104 });
     return v;
     }();
 //SE
@@ -23,6 +24,14 @@ extern "C" __declspec(dllexport) bool SKSEPlugin_Query(const SKSE::QueryInterfac
 extern "C" __declspec(dllexport) bool SKSEPlugin_Load(const SKSE::LoadInterface* skse)
 {
     SKSE::Init(skse, false);
+    if (auto path = SKSE::log::log_directory()) {
+        *path /= "HairColourSyncNg.log";
+        auto logger = std::make_shared<spdlog::logger>("global",
+            std::make_shared<spdlog::sinks::basic_file_sink_mt>(path->string(), true));
+        logger->flush_on(spdlog::level::info);
+        spdlog::set_default_logger(std::move(logger));
+    }
+    SKSE::log::info("HairColourSyncNg: null pointer fix / dual-runtime test");
     SKSE::AllocTrampoline(32); // 14 + 10
 
 	hook(); // fatal error would exit the game, no need to check return value
@@ -32,11 +41,14 @@ extern "C" __declspec(dllexport) bool SKSEPlugin_Load(const SKSE::LoadInterface*
     class modCB : public RE::BSTEventSink<Event> {
         RE::BSTSmartPointer<RE::BSScript::Object> script{};
         RE::BSEventNotifyControl ProcessEvent(const Event* a_event, RE::BSTEventSource<Event>* a_eventSource) override {
+            if (!a_event) return RE::BSEventNotifyControl::kContinue;
             if (a_event->sender && a_event->eventName == "RSM_LoadPlugins"sv)
             {
                 //const auto form = RE::TESForm::LookupByEditorID<RE::TESQuest>("RaceMenu"sv);
                 const auto vm = RE::BSScript::Internal::VirtualMachine::GetSingleton();
+                if (!vm) return RE::BSEventNotifyControl::kContinue;
                 const auto policy = vm->GetObjectHandlePolicy();
+                if (!policy) return RE::BSEventNotifyControl::kContinue;
                 const auto hnd = policy->GetHandleForObject(a_event->sender->formType.get(), a_event->sender);
 
                 if (hnd != policy->EmptyHandle() && vm->FindBoundObject(hnd, "Racemenu", script) && script)
