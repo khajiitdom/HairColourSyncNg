@@ -11,7 +11,7 @@ static bool findHairShaders(RE::NiAVObject* av, T&& fn)
 
 	RE::NiProperty* prop{};
 	if (auto shape = av->AsTriShape())
-		prop = shape->GetGeometryRuntimeData().properties[RE::BSGeometry::States::kEffect].get();
+		prop = shape->GetGeometryRuntimeData().shaderProperty.get();
 	else if (auto shape = av->AsNiTriShape())
 		prop = shape->GetRuntimeData().spEffectState.get();
 	else if (RE::NiNode* node = av->AsNode()) {
